@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks a commit message with a private term or a real email address (scripts/check-private.mjs).
+exec node scripts/check-private.mjs --message "$1"

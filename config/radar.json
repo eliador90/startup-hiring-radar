@@ -1,0 +1,78 @@
+{
+  "note": "Generic defaults. Personal settings (countries, local area, sector focus, warm paths, the opener's reader) go in config/profile.json (gitignored), which overrides any key here; see config/profile.example.json.",
+  "regions": {
+    "note": "One entry per country (ISO code). mode: any = collected, on-site is fine; remote = collected, but the company needs a remote-first signal (classifier or website/careers pages), otherwise it closes as not_remote_first and is re-checked every 60 days; off = not collected, companies there close as country_not_covered. Unlisted countries count as off. fundingTechEuName is the country as funding.tech.eu spells it. Nothing is deleted when a mode changes: the next run re-derives every state.",
+    "countries": {
+      "CH": { "mode": "any", "fundingTechEuName": "Switzerland" },
+      "LI": { "mode": "any", "fundingTechEuName": "Liechtenstein" },
+      "DE": { "mode": "off", "fundingTechEuName": "Germany" },
+      "AT": { "mode": "off", "fundingTechEuName": "Austria" }
+    },
+    "localAreaCantons": []
+  },
+  "sources": {
+    "minRoundEurForDetail": 800000,
+    "backfillMonths": 12,
+    "weeklyLookbackDays": 45,
+    "kapitalradarLookbackDays": 21,
+    "monthlyKapitalradarLookbackDays": 35
+  },
+  "filters": {
+    "inScopeSectors": ["web3", "fintech", "ai", "deeptech", "saas", "robotics", "biotech", "longevity", "healthtech", "medtech"],
+    "remoteOrLocalSectors": [],
+    "excludedSectors": ["banking", "insurance"],
+    "minRoundChf": 1000000,
+    "lastRoundMaxMonths": 12,
+    "watchRoundMaxMonths": 24,
+    "seriesBMaxTotalChf": 30000000,
+    "minRunwayMonths": 12,
+    "team": { "min": 5, "max": 60 }
+  },
+  "runway": {
+    "monthlyCostPerFteChf": 15000,
+    "stageDefaultsChf": { "pre_seed": 1500000, "seed": 4000000, "series_a": 12000000 },
+    "previousRoundWeight": 0.5,
+    "previousRoundWithinMonths": 24
+  },
+  "engagementFit": {
+    "fullTime": { "minTotalChf": 5000000, "minTeam": 15 },
+    "fractional": { "minTotalChf": 1000000, "team": [5, 30] },
+    "early": { "maxTeam": 10 }
+  },
+  "compHint": {
+    "likelyOk": { "minTotalChf": 5000000, "minTeam": 15 },
+    "stretchMinTotalChf": 2000000
+  },
+  "roleAngles": { "aiBuilderMaxTeam": 20 },
+  "scoring": {
+    "treasuryComplexity": 2,
+    "remoteFirst": 1,
+    "localArea": 1.5,
+    "rolesPosted": 2,
+    "warmPath": 3,
+    "freshRoundMonths": 3,
+    "freshRound": 1,
+    "domainEdgeSectors": [],
+    "domainEdge": 1,
+    "verifiedFinanceGap": 1
+  },
+  "checks": {
+    "minProfilesForCoverage": 3,
+    "monthlyRecheckAfterDays": 25,
+    "remoteRecheckAfterDays": 60,
+    "researchRecheckAfterDays": 30,
+    "unconfirmedRoleMaxDays": 30,
+    "roleClosureAlarmMin": 3,
+    "roleClosureAlarmShare": 0.5
+  },
+  "caps": {
+    "apolloPaidCallsPerRun": 15,
+    "apolloPaidCallsPerMonth": 60,
+    "xrayQueriesPerRun": 40,
+    "remoteChecksPerRun": 300,
+    "researchPerRun": 60,
+    "roleChecksPerRun": 60,
+    "classificationsPerRun": 400
+  },
+  "fxChfPer": { "CHF": 1, "EUR": 0.94, "USD": 0.8, "GBP": 1.07 }
+}

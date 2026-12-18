@@ -1,0 +1,4 @@
+#!/bin/sh
+# Last gate before anything reaches the public remote: scans every commit's files, paths, authors and
+# messages, including commits that skipped the commit hooks (cherry-pick, rebase, am, --no-verify).
+exec node scripts/check-private.mjs

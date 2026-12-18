@@ -1,0 +1,117 @@
+# The pipeline run, as a reusable workflow. Run it from a PRIVATE repository of your own (see
+# examples/instance-workflow.yml): run logs name companies and people, and a public repository's
+# logs are public. This repository has no schedule of its own.
+#
+# The caller's schedule (spec §6):
+#   daily    weekdays 10:00 UTC, after Kapitalradar's 09:15 UTC run
+#   weekly   Monday 06:30 Europe/Zurich (05:30 UTC in winter, 04:30 UTC in summer: both crons
+#            fire, the step skips the one that isn't 06:30 in Zurich)
+#   monthly  1st of the month 07:00 UTC
+#   manual   any kind, e.g. the 12-month backfill
+# A failed or capped run exits 1 and GitHub emails the repo owner; the Sheet keeps its last state.
+#
+# Secrets (the caller passes them with `secrets: inherit`): DATABASE_URL, KAPITALRADAR_DATABASE_URL,
+# APOLLO_API_KEY, SEARCH_API_KEY, GOOGLE_SERVICE_ACCOUNT_JSON, SHEET_ID, CLAUDE_CODE_OAUTH_TOKEN,
+# RADAR_PROFILE (the contents of config/profile.json).
+name: pipeline
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: daily | weekly | monthly | backfill; empty = derive it from the caller's schedule
+        type: string
+        default: ""
+      dry_run:
+        description: no Sheet reads or writes (your edits wait for the next real run), no paid calls
+        type: boolean
+        default: true
+      code_repository:
+        description: the repository whose code runs (owner/name)
+        type: string
+        default: eliador90/startup-hiring-radar
+      code_ref:
+        description: branch, tag or commit of that code
+        type: string
+        default: main
+      apollo_paid_calls:
+        description: '"1" once the spec step-5 Apollo test is done (paid plans only)'
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: startup-hiring-radar-pipeline
+      cancel-in-progress: false
+    timeout-minutes: 120
+    steps:
+      # Run logs name companies and people: a public calling repository would publish them.
+      - name: Refuse to run from a public repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$(gh api "repos/$REPO" --jq .private)" != "true" ]; then
+            echo "::error::$REPO is public (or its visibility could not be read). Run the pipeline from a private repository."; exit 1
+          fi
+      - name: Pick the run kind
+        id: kind
+        # Inputs go through env, never into the script text (no shell injection via a dispatch input).
+        env:
+          INPUT_KIND: ${{ inputs.kind }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          SCHEDULE: ${{ github.event.schedule }}
+          HAS_DB: ${{ secrets.DATABASE_URL != '' }}
+          HAS_PROFILE: ${{ secrets.RADAR_PROFILE != '' }}
+        run: |
+          # Until the Neon secret exists a run would only fill a throwaway runner database.
+          if [ "$HAS_DB" != "true" ]; then echo "::notice::DATABASE_URL secret not set; skipping"; echo "kind=skip" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Without the profile a run would apply the generic defaults to the shared database and Sheet.
+          if [ "$HAS_PROFILE" != "true" ]; then echo "::notice::RADAR_PROFILE secret not set; skipping"; echo "kind=skip" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A kind from the caller (a manual run) wins; otherwise the caller's cron decides.
+          if [ -n "$INPUT_KIND" ]; then
+            case "$INPUT_KIND" in daily|weekly|monthly|backfill) ;; *) echo "unknown kind: $INPUT_KIND"; exit 1 ;; esac
+            echo "kind=$INPUT_KIND" >> "$GITHUB_OUTPUT"
+            if [ "$INPUT_DRY_RUN" = "true" ]; then echo "flags=--dry-run" >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
+          case "$SCHEDULE" in
+            "0 10 * * 1-5") echo "kind=daily" >> "$GITHUB_OUTPUT" ;;
+            "0 7 1 * *") echo "kind=monthly" >> "$GITHUB_OUTPUT" ;;
+            *)
+              if [ "$(TZ=Europe/Zurich date +%H)" = "06" ]; then echo "kind=weekly" >> "$GITHUB_OUTPUT"; else echo "kind=skip" >> "$GITHUB_OUTPUT"; fi ;;
+          esac
+      # In a called workflow, checkout defaults to the caller's repository: name the code explicitly.
+      - uses: actions/checkout@v4
+        if: steps.kind.outputs.kind != 'skip'
+        with:
+          repository: ${{ inputs.code_repository }}
+          ref: ${{ inputs.code_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.kind.outputs.kind != 'skip'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.kind.outputs.kind != 'skip'
+      # Pinned: this step's environment holds every secret. Bump deliberately after a local run.
+      - run: npm install -g @anthropic-ai/claude-code@2.1.312
+        if: steps.kind.outputs.kind != 'skip'
+      - run: npm run run -- ${{ steps.kind.outputs.kind }} ${{ steps.kind.outputs.flags }}
+        if: steps.kind.outputs.kind != 'skip'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KAPITALRADAR_DATABASE_URL: ${{ secrets.KAPITALRADAR_DATABASE_URL }}
+          APOLLO_API_KEY: ${{ secrets.APOLLO_API_KEY }}
+          APOLLO_PAID_CALLS: ${{ inputs.apollo_paid_calls }}
+          SEARCH_API_KEY: ${{ secrets.SEARCH_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          RADAR_PROFILE: ${{ secrets.RADAR_PROFILE }}
+          CLAUDE_BIN: claude

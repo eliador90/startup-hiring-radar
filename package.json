@@ -1,0 +1,43 @@
+{
+  "name": "startup-hiring-radar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check:private": "node scripts/check-private.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "db:generate": "drizzle-kit generate",
+    "migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "run": "tsx --env-file-if-exists=.env.local scripts/run.ts",
+    "daily": "tsx --env-file-if-exists=.env.local scripts/run.ts daily",
+    "weekly": "tsx --env-file-if-exists=.env.local scripts/run.ts weekly",
+    "monthly": "tsx --env-file-if-exists=.env.local scripts/run.ts monthly",
+    "backfill": "tsx --env-file-if-exists=.env.local scripts/run.ts backfill",
+    "export": "tsx --env-file-if-exists=.env.local scripts/export.ts",
+    "apollo-test": "tsx --env-file-if-exists=.env.local scripts/apollo-test.ts",
+    "research-test": "tsx --env-file-if-exists=.env.local scripts/research-test.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.14",
+    "@neondatabase/serverless": "^1.2.0",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true
+  }
+}

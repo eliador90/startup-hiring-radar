@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a commit that adds a private term or carries a personal identity (scripts/check-private.mjs).
+# Enable once: git config core.hooksPath .githooks
+exec node scripts/check-private.mjs --staged

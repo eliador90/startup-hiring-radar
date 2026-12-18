@@ -1,0 +1,27 @@
+{
+  "note": "Example values. Copy to config/profile.json (gitignored) and make it yours. Every key under radar overrides config/radar.json (objects merge, lists replace). In GitHub Actions the same JSON goes into the RADAR_PROFILE secret.",
+  "pitch": {
+    "role": "a senior finance and operations leader",
+    "about": "Example: a startup CFO who has set up finance and operations at two seed-to-Series-A companies."
+  },
+  "targets": {
+    "note": "Information only: the pipeline never filters or ranks by compensation.",
+    "fullTime": { "minBaseChf": 100000, "targetBaseChf": [120000, 140000], "equity": true }
+  },
+  "warmPaths": {
+    "note": "Matched case-insensitively against a company's investors and its manual note.",
+    "investors": ["Example Ventures"],
+    "keywords": ["intro via", "met at"]
+  },
+  "radar": {
+    "regions": {
+      "countries": {
+        "DE": { "mode": "remote" },
+        "AT": { "mode": "off" }
+      },
+      "localAreaCantons": ["BE", "FR", "SO"]
+    },
+    "scoring": { "domainEdgeSectors": ["healthtech", "medtech"] },
+    "filters": { "remoteOrLocalSectors": ["consumer"] }
+  }
+}

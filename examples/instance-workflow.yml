@@ -1,0 +1,34 @@
+# Your instance: copy this file to .github/workflows/radar.yml in a PRIVATE repository of your own,
+# add the secrets listed in the README, and the radar runs on this schedule. Run logs stay private.
+# Keep the cron strings exactly as they are: the pipeline reads them to pick the run kind.
+name: radar
+on:
+  schedule:
+    - cron: "0 10 * * 1-5" # daily
+    - cron: "30 4 * * 1" # weekly (Monday 06:30 Zurich, summer)
+    - cron: "30 5 * * 1" # weekly (Monday 06:30 Zurich, winter)
+    - cron: "0 7 1 * *" # monthly
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: daily | weekly | monthly | backfill
+        required: true
+        default: daily
+      dry_run:
+        description: no Sheet reads or writes (your edits wait for the next real run), no paid calls
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  radar:
+    # This job gets all your secrets. To review updates before they run with them, replace both
+    # `main`s below with the same commit SHA: the workflow pin alone does not pin the code it checks out.
+    uses: eliador90/startup-hiring-radar/.github/workflows/pipeline.yml@main
+    with:
+      kind: ${{ inputs.kind }}
+      dry_run: ${{ inputs.dry_run || false }}
+      code_ref: main
+    secrets: inherit

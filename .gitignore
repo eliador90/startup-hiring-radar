@@ -1,0 +1,42 @@
+node_modules/
+coverage/
+*.tsbuildinfo
+*.log
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+
+# personal profile (targets, warm paths, location preferences)
+config/profile*.json
+!config/profile.example.json
+*.bak
+
+# local state: PGlite database, exports with person data, caches
+.data/
+
+# isolated Claude config for the classifier backend
+.claude-classifier/
+
+# private terms for scripts/check-private.mjs (CI reads the PRIVATE_TERMS secret)
+config/private-terms.txt
+
+# local tool settings and credentials that must never be published
+**/.credentials.json
+.claude/
+CLAUDE.local.md
+.mcp.json
+
+# run output with company or person data
+*.csv
+*.sarif
+backup*.json
+*.xlsx
+*.pdf
+*.ndjson
+*.jsonl
+*.dump
+/*.sql
