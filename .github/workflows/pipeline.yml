@@ -5,7 +5,8 @@
 # The caller's schedule (spec §6):
 #   daily    weekdays 10:00 UTC, after Kapitalradar's 09:15 UTC run
 #   weekly   Monday 06:30 Europe/Zurich (05:30 UTC in winter, 04:30 UTC in summer: both crons
-#            fire, the step skips the one that isn't 06:30 in Zurich)
+#            fire, the step skips the one whose scheduled time isn't 06:30 in Zurich, even
+#            when GitHub starts it hours late)
 #   monthly  1st of the month 07:00 UTC
 #   manual   any kind, e.g. the 12-month backfill
 # A failed or capped run exits 1 and GitHub emails the repo owner; the Sheet keeps its last state.
@@ -83,7 +84,10 @@ jobs:
             "0 10 * * 1-5") echo "kind=daily" >> "$GITHUB_OUTPUT" ;;
             "0 7 1 * *") echo "kind=monthly" >> "$GITHUB_OUTPUT" ;;
             *)
-              if [ "$(TZ=Europe/Zurich date +%H)" = "06" ]; then echo "kind=weekly" >> "$GITHUB_OUTPUT"; else echo "kind=skip" >> "$GITHUB_OUTPUT"; fi ;;
+              # GitHub can start a scheduled run hours late, so read the cron's own time, not the clock.
+              read -r MIN HOUR _ <<< "$SCHEDULE"
+              case "$MIN$HOUR" in ""|*[!0-9]*) echo "::error::cannot read a time from schedule '$SCHEDULE'"; exit 1 ;; esac
+              if [ "$(TZ=Europe/Zurich date -d "$(date -u +%F) $HOUR:$MIN UTC" +%H)" = "06" ]; then echo "kind=weekly" >> "$GITHUB_OUTPUT"; else echo "kind=skip" >> "$GITHUB_OUTPUT"; fi ;;
           esac
       # In a called workflow, checkout defaults to the caller's repository: name the code explicitly.
       - uses: actions/checkout@v4
