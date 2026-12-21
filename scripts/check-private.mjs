@@ -32,7 +32,8 @@ const GENERIC = [
   { name: "a local home-folder path", re: /\b[a-z]:\\users\\(?!public\\)[^\\\s"'`]+|\/(?:users|home)\/(?!runner\b)[a-z0-9._-]+\//i },
   {
     name: "a real-looking email address",
-    re: /\b[a-z0-9._%+-]+@(?!(?:example\.(?:com|org|net|ch)|[a-z0-9.-]*\.example\.com|[a-z0-9.-]*example\.iam\.gserviceaccount\.com|users\.noreply\.github\.com|anthropic\.com)\b)[a-z0-9.-]+\.[a-z]{2,}\b/i,
+    // noreply@github.com commits GitHub's own merges (also a pull request's test merge in CI).
+    re: /\b(?!noreply@github\.com(?![a-z0-9-]|\.[a-z0-9]))[a-z0-9._%+-]+@(?!(?:example\.(?:com|org|net|ch)|[a-z0-9.-]*\.example\.com|[a-z0-9.-]*example\.iam\.gserviceaccount\.com|users\.noreply\.github\.com|anthropic\.com)\b)[a-z0-9.-]+\.[a-z]{2,}\b/i,
   },
 ];
 // Third-party metadata (maintainers' emails) and this script's own patterns skip the generic checks.
